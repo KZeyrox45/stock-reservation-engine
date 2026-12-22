@@ -66,7 +66,7 @@ SKU `TSHIRT-M-BLACK`, starting with 10 units received.
 
 ## Open questions (to be answered in later design steps)
 
-- Is the stock quantity derived from the movement log, or stored as counters next to it?
-- How is expiry applied: a background job, a check at read time, or both?
-- Where are idempotency keys stored, and for how long?
-- Which database is used? This decides the concurrency strategy.
+- How is expiry applied: a background job, a check at read time, or both? (Confirm already rejects expired reservations.)
+- How long are idempotency keys kept, and what exactly is stored for replay?
+
+Resolved: stock is stored as counters plus a movement ledger ([ADR 0002](adr/0002-stock-counters-with-movement-ledger.md)); the database is PostgreSQL ([ADR 0001](adr/0001-use-postgresql.md)).
