@@ -16,6 +16,8 @@ A multi-channel stock reservation engine. It keeps one shared stock per SKU, let
 ## Documentation
 
 - [Domain model](docs/01-domain-model.md)
+- [Data model](docs/02-data-model.md)
+- Architecture decision records: [docs/adr](docs/adr)
 
 ## Conventions
 
