@@ -1,0 +1,406 @@
+openapi: 3.1.0
+info:
+  title: Stock Reservation Engine API
+  version: 0.1.0
+  description: >
+    Draft API contract for the MVP. Conventions, idempotency rules and error
+    types are described in docs/03-api-contract.md.
+servers:
+  - url: http://localhost:8080/api/v1
+tags:
+  - name: Catalog
+  - name: Stock
+  - name: Reservations
+paths:
+  /skus:
+    post:
+      tags: [Catalog]
+      operationId: createSku
+      summary: Create a SKU with zero stock
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSkuRequest'
+      responses:
+        '201':
+          description: SKU created
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sku'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /skus/{code}:
+    get:
+      tags: [Catalog]
+      operationId: getSku
+      summary: Get a SKU with its stock quantities
+      parameters:
+        - $ref: '#/components/parameters/SkuCode'
+      responses:
+        '200':
+          description: The SKU
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sku'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /skus/{code}/stock-movements:
+    post:
+      tags: [Stock]
+      operationId: createStockMovement
+      summary: Record a receipt or an adjustment
+      parameters:
+        - $ref: '#/components/parameters/SkuCode'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateStockMovementRequest'
+      responses:
+        '201':
+          description: Movement recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockMovementCreated'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      tags: [Stock]
+      operationId: listStockMovements
+      summary: List stock movements, newest first
+      parameters:
+        - $ref: '#/components/parameters/SkuCode'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: before
+          in: query
+          description: Return only movements with an id lower than this value.
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: A page of movements
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockMovementPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /reservations:
+    post:
+      tags: [Reservations]
+      operationId: createReservation
+      summary: Reserve stock for a channel
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReservationRequest'
+      responses:
+        '201':
+          description: >
+            Reservation created. A replayed request returns the originally
+            stored status and body.
+          headers:
+            Location:
+              schema:
+                type: string
+            Idempotency-Replayed:
+              description: Present with the value true when the response is a replay.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/IdempotencyKeyReused'
+  /reservations/{id}:
+    get:
+      tags: [Reservations]
+      operationId: getReservation
+      summary: Get a reservation
+      parameters:
+        - $ref: '#/components/parameters/ReservationId'
+      responses:
+        '200':
+          description: The reservation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /reservations/{id}/confirm:
+    post:
+      tags: [Reservations]
+      operationId: confirmReservation
+      summary: Confirm a reservation and issue the stock
+      parameters:
+        - $ref: '#/components/parameters/ReservationId'
+      responses:
+        '200':
+          description: The reservation after the transition (or unchanged if already confirmed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /reservations/{id}/cancel:
+    post:
+      tags: [Reservations]
+      operationId: cancelReservation
+      summary: Cancel a reservation and release the stock
+      parameters:
+        - $ref: '#/components/parameters/ReservationId'
+      responses:
+        '200':
+          description: The reservation after the transition (or unchanged if already cancelled)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reservation'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+components:
+  parameters:
+    SkuCode:
+      name: code
+      in: path
+      required: true
+      schema:
+        type: string
+    ReservationId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated key, scoped to the channel. Kept for 24 hours.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+  responses:
+    BadRequest:
+      description: Invalid body, parameter, or missing header
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: SKU, channel, or reservation does not exist
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: Duplicate SKU, insufficient stock, or a transition not allowed in the current state
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    IdempotencyKeyReused:
+      description: The idempotency key was already used with a different request body
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    CreateSkuRequest:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: '^[A-Za-z0-9._-]+$'
+          examples: [TSHIRT-M-BLACK]
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+    StockLevels:
+      type: object
+      required: [onHand, reserved, available]
+      properties:
+        onHand:
+          type: integer
+          minimum: 0
+        reserved:
+          type: integer
+          minimum: 0
+        available:
+          type: integer
+          minimum: 0
+          description: onHand minus reserved.
+    Sku:
+      type: object
+      required: [code, name, createdAt, stock]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        stock:
+          $ref: '#/components/schemas/StockLevels'
+    CreateStockMovementRequest:
+      type: object
+      required: [type, quantityDelta]
+      properties:
+        type:
+          type: string
+          enum: [RECEIPT, ADJUSTMENT]
+        quantityDelta:
+          type: integer
+          description: Signed change to on-hand quantity. Never 0. Positive for RECEIPT.
+        note:
+          type: [string, 'null']
+          maxLength: 500
+    StockMovement:
+      type: object
+      required: [id, skuCode, type, quantityDelta, createdAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+        skuCode:
+          type: string
+        type:
+          type: string
+          enum: [RECEIPT, ISSUE, ADJUSTMENT]
+        quantityDelta:
+          type: integer
+        reservationId:
+          type: [string, 'null']
+          format: uuid
+        note:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+    StockMovementCreated:
+      type: object
+      required: [movement, stock]
+      properties:
+        movement:
+          $ref: '#/components/schemas/StockMovement'
+        stock:
+          $ref: '#/components/schemas/StockLevels'
+    StockMovementPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockMovement'
+        nextBefore:
+          type: [integer, 'null']
+          format: int64
+          description: Pass as `before` to get the next page. Null on the last page.
+    CreateReservationRequest:
+      type: object
+      required: [channelCode, skuCode, quantity]
+      properties:
+        channelCode:
+          type: string
+        skuCode:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+        ttlSeconds:
+          type: integer
+          minimum: 30
+          maximum: 86400
+          default: 900
+    Reservation:
+      type: object
+      required: [id, skuCode, channelCode, quantity, status, expiresAt, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        skuCode:
+          type: string
+        channelCode:
+          type: string
+        quantity:
+          type: integer
+        status:
+          type: string
+          enum: [ACTIVE, CONFIRMED, CANCELLED, EXPIRED]
+        expiresAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type: [string, 'null']
+          format: date-time
+    Problem:
+      type: object
+      description: Problem Details (RFC 9457).
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          examples: [/problems/insufficient-stock]
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+      additionalProperties: true
