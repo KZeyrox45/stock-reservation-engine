@@ -81,18 +81,18 @@ Indexes: partial index on `(expires_at)` where `status = 'ACTIVE'` for the expir
 
 ### idempotency_keys
 
-Details are finalized together with the API contract.
+Behavior is described in the [API contract](03-api-contract.md). Keys are kept for 24 hours and removed by a cleanup job.
 
 | Column | Type | Notes |
 |---|---|---|
 | channel_id | bigint | Part of the primary key, foreign key to `channels` |
 | idempotency_key | text | Part of the primary key |
 | request_hash | text | Not null. Detects the same key used with a different request |
-| response_status | integer | Stored result, replayed on retries |
-| response_body | jsonb | Stored result, replayed on retries |
+| response_status | integer | Null until the request completes. Stored result, replayed on retries |
+| response_body | jsonb | Null until the request completes. Stored result, replayed on retries |
 | created_at | timestamptz | Not null, default `now()` |
 
-The primary key makes two simultaneous requests with the same key conflict in the database, so only one of them does the work.
+The primary key makes two simultaneous requests with the same key conflict in the database: the second insert waits for the first transaction to finish, then replays its stored result. The key is inserted in the same transaction that reserves the stock, so a rolled-back request leaves no key behind.
 
 ## Core operations
 
