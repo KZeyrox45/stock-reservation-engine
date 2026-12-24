@@ -1,5 +1,7 @@
 # Stock Reservation Engine
 
+[![CI](https://github.com/KZeyrox45/stock-reservation-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/KZeyrox45/stock-reservation-engine/actions/workflows/ci.yml)
+
 A multi-channel stock reservation engine. It keeps one shared stock per SKU, lets several sales channels reserve quantities at the same time, and guarantees that the available quantity never goes below zero (no overselling), even under concurrent load.
 
 > Status: work in progress (design phase).
