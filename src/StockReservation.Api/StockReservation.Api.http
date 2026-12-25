@@ -1,0 +1,92 @@
+# Manual requests for local testing. Run the API first: dotnet run --project src/StockReservation.Api
+# Adjust the port to the one printed by "dotnet run".
+@host = http://localhost:5283
+
+### Create a SKU (201)
+POST {{host}}/api/v1/skus
+Content-Type: application/json
+
+{
+  "code": "TSHIRT-M-BLACK",
+  "name": "T-shirt, size M, black"
+}
+
+### Create the same SKU again (409, duplicate-sku)
+POST {{host}}/api/v1/skus
+Content-Type: application/json
+
+{
+  "code": "TSHIRT-M-BLACK",
+  "name": "T-shirt, size M, black"
+}
+
+### Create a SKU with an invalid code (400, validation-error)
+POST {{host}}/api/v1/skus
+Content-Type: application/json
+
+{
+  "code": "bad code",
+  "name": "Invalid code"
+}
+
+### Get a SKU (200)
+GET {{host}}/api/v1/skus/TSHIRT-M-BLACK
+
+### Get an unknown SKU (404)
+GET {{host}}/api/v1/skus/UNKNOWN
+
+### Receive 10 units (201, on hand 10)
+POST {{host}}/api/v1/skus/TSHIRT-M-BLACK/stock-movements
+Content-Type: application/json
+
+{
+  "type": "RECEIPT",
+  "quantityDelta": 10,
+  "note": "First delivery"
+}
+
+### Adjust by -3 units (201, on hand 7)
+POST {{host}}/api/v1/skus/TSHIRT-M-BLACK/stock-movements
+Content-Type: application/json
+
+{
+  "type": "ADJUSTMENT",
+  "quantityDelta": -3,
+  "note": "Damaged items"
+}
+
+### Adjust by -100 units (409, insufficient-stock)
+POST {{host}}/api/v1/skus/TSHIRT-M-BLACK/stock-movements
+Content-Type: application/json
+
+{
+  "type": "ADJUSTMENT",
+  "quantityDelta": -100
+}
+
+### A receipt with a negative quantity (400, validation-error)
+POST {{host}}/api/v1/skus/TSHIRT-M-BLACK/stock-movements
+Content-Type: application/json
+
+{
+  "type": "RECEIPT",
+  "quantityDelta": -1
+}
+
+### Recording an ISSUE directly is not allowed (400, validation-error)
+POST {{host}}/api/v1/skus/TSHIRT-M-BLACK/stock-movements
+Content-Type: application/json
+
+{
+  "type": "ISSUE",
+  "quantityDelta": -1
+}
+
+### List movements, newest first (200, two items)
+GET {{host}}/api/v1/skus/TSHIRT-M-BLACK/stock-movements
+
+### List one movement per page (200, nextBefore is set)
+GET {{host}}/api/v1/skus/TSHIRT-M-BLACK/stock-movements?limit=1
+
+### Invalid page size (400, validation-error)
+GET {{host}}/api/v1/skus/TSHIRT-M-BLACK/stock-movements?limit=0
