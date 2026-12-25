@@ -13,7 +13,7 @@ builder.Services.AddProblemDetails();
 
 var app = builder.Build();
 
-app.MapGet("/", () => "Hello World!");
+app.MapSkuEndpoints();
 
 app.Run();
 
