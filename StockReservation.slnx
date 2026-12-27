@@ -3,6 +3,7 @@
     <Project Path="src/StockReservation.Api/StockReservation.Api.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/StockReservation.IntegrationTests/StockReservation.IntegrationTests.csproj" />
     <Project Path="tests/StockReservation.Tests/StockReservation.Tests.csproj" />
   </Folder>
 </Solution>
