@@ -8,10 +8,57 @@ info:
 servers:
   - url: http://localhost:8080/api/v1
 tags:
+  - name: Channels
   - name: Catalog
   - name: Stock
   - name: Reservations
 paths:
+  /channels:
+    post:
+      tags: [Channels]
+      operationId: createChannel
+      summary: Create a sales channel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateChannelRequest'
+      responses:
+        '201':
+          description: Channel created
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Channel'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /channels/{code}:
+    get:
+      tags: [Channels]
+      operationId: getChannel
+      summary: Get a channel
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The channel
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Channel'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /skus:
     post:
       tags: [Catalog]
@@ -387,6 +434,28 @@ components:
         resolvedAt:
           type: [string, 'null']
           format: date-time
+    CreateChannelRequest:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: '^[A-Za-z0-9._-]+$'
+          examples: [MARKETPLACE-A]
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+    Channel:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
     Problem:
       type: object
       description: Problem Details (RFC 9457).

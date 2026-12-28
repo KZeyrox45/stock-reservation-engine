@@ -13,6 +13,8 @@ Status: draft. The machine-readable contract is [openapi.yaml](openapi.yaml).
 
 | Method and path | Purpose | Success |
 |---|---|---|
+| `POST /channels` | Create a sales channel | `201` |
+| `GET /channels/{code}` | Get a channel | `200` |
 | `POST /skus` | Create a SKU with zero stock | `201` |
 | `GET /skus/{code}` | Get a SKU with on-hand, reserved and available quantities | `200` |
 | `POST /skus/{code}/stock-movements` | Record a `RECEIPT` or an `ADJUSTMENT` | `201` |
@@ -24,10 +26,15 @@ Status: draft. The machine-readable contract is [openapi.yaml](openapi.yaml).
 
 `ISSUE` movements are never created directly. They are created by confirming a reservation.
 
+## Channels
+
+A channel must exist before it can reserve stock. Create it with `POST /channels`. Channel codes and names follow the same rules as SKU codes and names. Reserving for an unknown `channelCode` returns `404`.
+
 ## Reservation rules
 
 - `ttlSeconds` is optional. Default 900 (15 minutes), minimum 30, maximum 86400.
 - A reservation is `ACTIVE` until it is confirmed, cancelled, or expired (see the lifecycle in the domain model).
+- Expired reservations are marked `EXPIRED` and release their stock by a background job that runs every few seconds (see [ADR 0004](adr/0004-reservation-expiry-and-lock-ordering.md)). Until it runs, reading the reservation still shows `ACTIVE` with an `expiresAt` in the past.
 - Confirming an expired reservation is rejected, even if the background job has not marked it `EXPIRED` yet.
 - Repeating a transition that already happened (confirm a `CONFIRMED` reservation, cancel a `CANCELLED` one) returns `200` with the current state, so clients can retry safely.
 - A conflicting transition (confirm a `CANCELLED` or `EXPIRED` reservation, cancel a `CONFIRMED` one, and so on) returns `409`.
@@ -59,6 +66,7 @@ Note: the current IETF draft for the `Idempotency-Key` header (draft-ietf-httpap
 | `/problems/validation-error` | 400 | Invalid body, parameter, or missing header |
 | `/problems/not-found` | 404 | SKU, channel, or reservation does not exist |
 | `/problems/duplicate-sku` | 409 | A SKU with this code already exists |
+| `/problems/duplicate-channel` | 409 | A channel with this code already exists |
 | `/problems/insufficient-stock` | 409 | Not enough available stock for the reservation or adjustment |
 | `/problems/reservation-not-active` | 409 | The transition is not allowed in the current state, or the reservation has expired |
 | `/problems/idempotency-key-reused` | 422 | The key was already used with a different request body |
