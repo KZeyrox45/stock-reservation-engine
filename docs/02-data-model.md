@@ -144,6 +144,10 @@ INSERT INTO stock_movements (sku_id, movement_type, quantity_delta, note)
 VALUES (@sku_id, @type, @delta, @note);
 ```
 
+## Lock ordering
+
+Every transaction that touches both a reservation and its stock level locks them in the same order: the `reservations` row first (through the conditional status `UPDATE`), then the `stock_levels` row. Confirm, cancel, and expiry follow this order. Reserve takes the `stock_levels` row first and then inserts a new reservation row; nobody else can hold a lock on a row that does not exist yet, so it cannot form a cycle with the others. The expiry job claims reservations with `FOR UPDATE SKIP LOCKED`, so it never waits for a row locked by another transaction, and it updates stock levels in ascending `sku_id` order. See [ADR 0004](adr/0004-reservation-expiry-and-lock-ordering.md).
+
 ## Consistency checks
 
 Both queries must return zero rows. They are used by automated tests after concurrent runs.

@@ -64,9 +64,13 @@ SKU `TSHIRT-M-BLACK`, starting with 10 units received.
 | Confirm reservation #1 | 7 | 5 | 2 |
 | Cancel reservation #2 | 7 | 0 | 7 |
 
-## Open questions (to be answered in later design steps)
+## Open questions
 
-- How is expiry applied: a background job, a check at read time, or both? (Confirm already rejects expired reservations.)
-- How long are idempotency keys kept, and what exactly is stored for replay?
+None at the moment.
 
-Resolved: stock is stored as counters plus a movement ledger ([ADR 0002](adr/0002-stock-counters-with-movement-ledger.md)); the database is PostgreSQL ([ADR 0001](adr/0001-use-postgresql.md)).
+Resolved:
+
+- Stock is stored as counters plus a movement ledger ([ADR 0002](adr/0002-stock-counters-with-movement-ledger.md)).
+- The database is PostgreSQL ([ADR 0001](adr/0001-use-postgresql.md)).
+- Expiry is applied by a background job, and confirm also rejects expired reservations ([ADR 0004](adr/0004-reservation-expiry-and-lock-ordering.md)).
+- Idempotency keys are kept for 24 hours; the rules are in the [API contract](03-api-contract.md).
