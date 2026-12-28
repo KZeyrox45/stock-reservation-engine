@@ -11,6 +11,10 @@ public sealed class StockDbContext(DbContextOptions<StockDbContext> options) : D
 
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
 
+    public DbSet<Channel> Channels => Set<Channel>();
+
+    public DbSet<Reservation> Reservations => Set<Reservation>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(StockDbContext).Assembly);
