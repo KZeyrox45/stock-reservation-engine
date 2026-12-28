@@ -22,6 +22,95 @@ namespace StockReservation.Api.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("StockReservation.Api.Domain.Channel", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("code");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ux_channels_code");
+
+                    b.ToTable("channels", (string)null);
+                });
+
+            modelBuilder.Entity("StockReservation.Api.Domain.Reservation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<long>("ChannelId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("channel_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<long>("SkuId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sku_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChannelId");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_reservations_active_expiry")
+                        .HasFilter("status = 'ACTIVE'");
+
+                    b.HasIndex("SkuId")
+                        .HasDatabaseName("ix_reservations_active_sku")
+                        .HasFilter("status = 'ACTIVE'");
+
+                    b.ToTable("reservations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_reservations_quantity_positive", "quantity > 0");
+
+                            t.HasCheckConstraint("ck_reservations_resolved_matches_status", "(status = 'ACTIVE') = (resolved_at IS NULL)");
+
+                            t.HasCheckConstraint("ck_reservations_status", "status IN ('ACTIVE', 'CONFIRMED', 'CANCELLED', 'EXPIRED')");
+                        });
+                });
+
             modelBuilder.Entity("StockReservation.Api.Domain.Sku", b =>
                 {
                     b.Property<long>("Id")
@@ -128,6 +217,8 @@ namespace StockReservation.Api.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ReservationId");
+
                     b.HasIndex("SkuId", "CreatedAt")
                         .HasDatabaseName("ix_stock_movements_sku_id_created_at");
 
@@ -139,6 +230,21 @@ namespace StockReservation.Api.Data.Migrations
 
                             t.HasCheckConstraint("ck_stock_movements_type", "movement_type IN ('RECEIPT', 'ISSUE', 'ADJUSTMENT')");
                         });
+                });
+
+            modelBuilder.Entity("StockReservation.Api.Domain.Reservation", b =>
+                {
+                    b.HasOne("StockReservation.Api.Domain.Channel", null)
+                        .WithMany()
+                        .HasForeignKey("ChannelId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("StockReservation.Api.Domain.Sku", null)
+                        .WithMany()
+                        .HasForeignKey("SkuId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("StockReservation.Api.Domain.StockLevel", b =>
@@ -154,6 +260,11 @@ namespace StockReservation.Api.Data.Migrations
 
             modelBuilder.Entity("StockReservation.Api.Domain.StockMovement", b =>
                 {
+                    b.HasOne("StockReservation.Api.Domain.Reservation", null)
+                        .WithMany()
+                        .HasForeignKey("ReservationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("StockReservation.Api.Domain.Sku", null)
                         .WithMany()
                         .HasForeignKey("SkuId")
