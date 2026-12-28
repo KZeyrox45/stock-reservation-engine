@@ -19,12 +19,26 @@ public static class Problems
             title: "Not found",
             type: "/problems/not-found");
 
+    public static ProblemHttpResult ChannelNotFound(string code) =>
+        TypedResults.Problem(
+            detail: $"Channel '{code}' was not found.",
+            statusCode: StatusCodes.Status404NotFound,
+            title: "Not found",
+            type: "/problems/not-found");
+
     public static ProblemHttpResult DuplicateSku(string code) =>
         TypedResults.Problem(
             detail: $"A SKU with code '{code}' already exists.",
             statusCode: StatusCodes.Status409Conflict,
             title: "Duplicate SKU",
             type: "/problems/duplicate-sku");
+
+    public static ProblemHttpResult DuplicateChannel(string code) =>
+        TypedResults.Problem(
+            detail: $"A channel with code '{code}' already exists.",
+            statusCode: StatusCodes.Status409Conflict,
+            title: "Duplicate channel",
+            type: "/problems/duplicate-channel");
 
     public static ProblemHttpResult InsufficientStock(string detail) =>
         TypedResults.Problem(

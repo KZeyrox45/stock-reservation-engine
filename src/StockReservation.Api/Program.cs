@@ -14,6 +14,7 @@ builder.Services.AddProblemDetails();
 var app = builder.Build();
 
 app.MapSkuEndpoints();
+app.MapChannelEndpoints();
 
 app.Run();
 
