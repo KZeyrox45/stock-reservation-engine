@@ -35,9 +35,7 @@ public sealed class StockMovementConfiguration : IEntityTypeConfiguration<StockM
 
         builder.Property(m => m.QuantityDelta).HasColumnName("quantity_delta");
 
-        // The foreign key to reservations is added together with the reservations table.
         builder.Property(m => m.ReservationId).HasColumnName("reservation_id");
-
         builder.Property(m => m.Note).HasColumnName("note");
         builder.Property(m => m.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("now()");
 
@@ -47,6 +45,11 @@ public sealed class StockMovementConfiguration : IEntityTypeConfiguration<StockM
         builder.HasOne<Sku>()
             .WithMany()
             .HasForeignKey(m => m.SkuId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<Reservation>()
+            .WithMany()
+            .HasForeignKey(m => m.ReservationId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
