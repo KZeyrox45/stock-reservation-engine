@@ -21,6 +21,15 @@ public static class TestHelpers
         return code;
     }
 
+    /// <summary>Creates a SKU and receives the given quantity into stock.</summary>
+    public static async Task<string> CreateStockedSkuAsync(HttpClient client, int quantity)
+    {
+        var code = await CreateSkuAsync(client);
+        var response = await PostMovementAsync(client, code, "RECEIPT", quantity);
+        response.EnsureSuccessStatusCode();
+        return code;
+    }
+
     public static async Task<string> CreateChannelAsync(HttpClient client, string? code = null)
     {
         code ??= NewChannelCode();
@@ -36,4 +45,27 @@ public static class TestHelpers
         int quantityDelta,
         string? note = null) =>
         client.PostAsJsonAsync($"/api/v1/skus/{code}/stock-movements", new { type, quantityDelta, note });
+
+    /// <summary>Sends a reservation request. By default it sends a fresh Idempotency-Key header.</summary>
+    public static Task<HttpResponseMessage> PostReservationAsync(
+        HttpClient client,
+        string? channelCode,
+        string? skuCode,
+        int quantity,
+        int? ttlSeconds = null,
+        string? idempotencyKey = null,
+        bool sendKey = true)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/reservations")
+        {
+            Content = JsonContent.Create(new { channelCode, skuCode, quantity, ttlSeconds }),
+        };
+
+        if (sendKey)
+        {
+            request.Headers.Add("Idempotency-Key", idempotencyKey ?? Guid.NewGuid().ToString());
+        }
+
+        return client.SendAsync(request);
+    }
 }
