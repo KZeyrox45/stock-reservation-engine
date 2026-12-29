@@ -31,8 +31,7 @@ public static class Problems
             detail: $"Reservation '{id}' was not found.",
             statusCode: StatusCodes.Status404NotFound,
             title: "Not found",
-            type: "/problems/not-found"
-        );
+            type: "/problems/not-found");
 
     public static ProblemHttpResult DuplicateSku(string code) =>
         TypedResults.Problem(
@@ -47,6 +46,13 @@ public static class Problems
             statusCode: StatusCodes.Status409Conflict,
             title: "Duplicate channel",
             type: "/problems/duplicate-channel");
+
+    public static ProblemHttpResult ReservationNotActive(string detail) =>
+        TypedResults.Problem(
+            detail: detail,
+            statusCode: StatusCodes.Status409Conflict,
+            title: "Reservation not active",
+            type: "/problems/reservation-not-active");
 
     public static ProblemHttpResult InsufficientStock(string detail) =>
         TypedResults.Problem(
