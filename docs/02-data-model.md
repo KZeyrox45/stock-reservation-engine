@@ -121,8 +121,9 @@ RETURNING id;
 UPDATE reservations
 SET status = 'CONFIRMED', resolved_at = now()
 WHERE id = @id AND status = 'ACTIVE' AND expires_at > now()
-RETURNING sku_id, quantity;
--- 0 rows affected: reject, the reservation is not active or has expired
+-- 1 row affected: read sku_id and quantity of the reservation (this transaction holds its row lock)
+-- 0 rows affected: read the reservation to explain why. Already CONFIRMED: answer 200 with the
+-- current state. Not found: 404. Any other state, or ACTIVE but expired: 409.
 
 UPDATE stock_levels
 SET on_hand = on_hand - @qty, reserved = reserved - @qty, updated_at = now()

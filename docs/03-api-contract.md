@@ -38,6 +38,7 @@ A channel must exist before it can reserve stock. Create it with `POST /channels
 - Confirming an expired reservation is rejected, even if the background job has not marked it `EXPIRED` yet.
 - Repeating a transition that already happened (confirm a `CONFIRMED` reservation, cancel a `CANCELLED` one) returns `200` with the current state, so clients can retry safely.
 - A conflicting transition (confirm a `CANCELLED` or `EXPIRED` reservation, cancel a `CONFIRMED` one, and so on) returns `409`.
+- Cancelling an `ACTIVE` reservation always succeeds, even if its expiry time has passed but the background job has not marked it `EXPIRED` yet.
 
 ## Idempotency
 
