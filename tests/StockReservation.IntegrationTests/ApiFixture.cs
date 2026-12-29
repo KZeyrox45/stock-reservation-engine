@@ -19,6 +19,15 @@ public sealed class ApiFixture : IAsyncLifetime
     public HttpClient CreateClient() =>
         (_factory ?? throw new InvalidOperationException("The fixture is not initialized.")).CreateClient();
 
+    /// <summary>Runs a query or an update directly against the test database, bypassing the API.</summary>
+    public async Task<T> QueryAsync<T>(Func<StockDbContext, Task<T>> action)
+    {
+        var factory = _factory ?? throw new InvalidOperationException("The fixture is not initialized.");
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<StockDbContext>();
+        return await action(db);
+    }
+
     public async ValueTask InitializeAsync()
     {
         await _postgres.StartAsync();
