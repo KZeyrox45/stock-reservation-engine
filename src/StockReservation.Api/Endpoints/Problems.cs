@@ -26,6 +26,14 @@ public static class Problems
             title: "Not found",
             type: "/problems/not-found");
 
+    public static ProblemHttpResult ReservationNotFound(Guid id) =>
+        TypedResults.Problem(
+            detail: $"Reservation '{id}' was not found.",
+            statusCode: StatusCodes.Status404NotFound,
+            title: "Not found",
+            type: "/problems/not-found"
+        );
+
     public static ProblemHttpResult DuplicateSku(string code) =>
         TypedResults.Problem(
             detail: $"A SKU with code '{code}' already exists.",
