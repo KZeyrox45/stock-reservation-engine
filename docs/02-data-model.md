@@ -94,6 +94,10 @@ Behavior is described in the [API contract](03-api-contract.md). Keys are kept f
 
 The primary key makes two simultaneous requests with the same key conflict in the database: the second insert waits for the first transaction to finish, then replays its stored result. The key is inserted in the same transaction that reserves the stock, so a rolled-back request leaves no key behind.
 
+## Foreign key indexes
+
+EF Core also creates plain indexes on foreign key columns that no other index covers: `reservations.channel_id` and `stock_movements.reservation_id`. They are not part of the design above and are harmless. `reservations.sku_id` is covered by the partial index on active reservations.
+
 ## Core operations
 
 Each operation runs in one transaction at the default `READ COMMITTED` isolation level. See [ADR 0003](adr/0003-atomic-conditional-update-for-reservations.md).
