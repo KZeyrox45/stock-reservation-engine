@@ -15,6 +15,7 @@ var app = builder.Build();
 
 app.MapSkuEndpoints();
 app.MapChannelEndpoints();
+app.MapReservationEndpoints();
 
 app.Run();
 
