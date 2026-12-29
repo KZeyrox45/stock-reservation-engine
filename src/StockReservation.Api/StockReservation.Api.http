@@ -90,3 +90,62 @@ GET {{host}}/api/v1/skus/TSHIRT-M-BLACK/stock-movements?limit=1
 
 ### Invalid page size (400, validation-error)
 GET {{host}}/api/v1/skus/TSHIRT-M-BLACK/stock-movements?limit=0
+
+### Create a channel (201)
+POST {{host}}/api/v1/channels
+Content-Type: application/json
+
+{
+  "code": "MARKETPLACE-A",
+  "name": "Marketplace A"
+}
+
+### Reserve 3 units of TSHIRT-M-BLACK (201, status ACTIVE). Change the key to send a new request.
+POST {{host}}/api/v1/reservations
+Content-Type: application/json
+Idempotency-Key: 6f1d3a52-0000-4000-8000-000000000001
+
+{
+  "channelCode": "MARKETPLACE-A",
+  "skuCode": "TSHIRT-M-BLACK",
+  "quantity": 3,
+  "ttlSeconds": 60
+}
+
+### Reserve more than is available (409, insufficient-stock)
+POST {{host}}/api/v1/reservations
+Content-Type: application/json
+Idempotency-Key: 6f1d3a52-0000-4000-8000-000000000002
+
+{
+  "channelCode": "MARKETPLACE-A",
+  "skuCode": "TSHIRT-M-BLACK",
+  "quantity": 1000
+}
+
+### Reserve without the Idempotency-Key header (400, validation-error)
+POST {{host}}/api/v1/reservations
+Content-Type: application/json
+
+{
+  "channelCode": "MARKETPLACE-A",
+  "skuCode": "TSHIRT-M-BLACK",
+  "quantity": 1
+}
+
+### Reserve for an unknown channel (404, not-found)
+POST {{host}}/api/v1/reservations
+Content-Type: application/json
+Idempotency-Key: 6f1d3a52-0000-4000-8000-000000000003
+
+{
+  "channelCode": "UNKNOWN",
+  "skuCode": "TSHIRT-M-BLACK",
+  "quantity": 1
+}
+
+### Get a reservation: replace the id with the one returned by the first reservation (200)
+GET {{host}}/api/v1/reservations/00000000-0000-0000-0000-000000000000
+
+### Get a reservation with an invalid id (400, validation-error)
+GET {{host}}/api/v1/reservations/not-a-guid
