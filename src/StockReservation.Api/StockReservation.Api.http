@@ -101,6 +101,7 @@ Content-Type: application/json
 }
 
 ### Reserve 3 units of TSHIRT-M-BLACK (201, status ACTIVE). Change the key to send a new request.
+# @name reserve
 POST {{host}}/api/v1/reservations
 Content-Type: application/json
 Idempotency-Key: 6f1d3a52-0000-4000-8000-000000000001
@@ -144,8 +145,18 @@ Idempotency-Key: 6f1d3a52-0000-4000-8000-000000000003
   "quantity": 1
 }
 
-### Get a reservation: replace the id with the one returned by the first reservation (200)
-GET {{host}}/api/v1/reservations/00000000-0000-0000-0000-000000000000
+### Get the reservation created by the request named "reserve" (200).
+# If your editor does not fill in the id, replace it with the id returned by the reserve request.
+GET {{host}}/api/v1/reservations/{{reserve.response.body.$.id}}
+
+### Confirm that reservation (200, status CONFIRMED). Sending it again also returns 200.
+POST {{host}}/api/v1/reservations/{{reserve.response.body.$.id}}/confirm
+
+### Cancel that reservation (409 if it was confirmed, 200 if it was still active)
+POST {{host}}/api/v1/reservations/{{reserve.response.body.$.id}}/cancel
+
+### Confirm an unknown reservation (404, not-found)
+POST {{host}}/api/v1/reservations/00000000-0000-0000-0000-000000000000/confirm
 
 ### Get a reservation with an invalid id (400, validation-error)
 GET {{host}}/api/v1/reservations/not-a-guid
