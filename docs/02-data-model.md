@@ -137,6 +137,25 @@ VALUES (@sku_id, 'ISSUE', -@qty, @id);
 
 Same as confirm, with these differences: the status becomes `CANCELLED` or `EXPIRED`, only `reserved` decreases, and no movement is written. Expiry is applied by a background job; confirm already rejects expired reservations by itself.
 
+### Expire (background job)
+
+One transaction handles one batch.
+
+```sql
+-- Claim a batch of due reservations. Rows held by another transaction are skipped, never waited for.
+SELECT * FROM reservations
+WHERE status = 'ACTIVE' AND expires_at <= now()
+ORDER BY expires_at
+LIMIT @batch_size
+FOR UPDATE SKIP LOCKED;
+
+-- The claimed reservations are marked EXPIRED with resolved_at = now(). Then, for each SKU in
+-- ascending sku_id order:
+UPDATE stock_levels
+SET reserved = reserved - @quantity, updated_at = now()
+WHERE sku_id = @sku_id;
+```
+
 ### Receipt and adjustment
 
 ```sql
