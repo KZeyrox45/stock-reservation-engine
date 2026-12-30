@@ -9,7 +9,7 @@ A reservation holds stock until it is confirmed, cancelled, or expires. Expired 
 
 ## Decision
 
-Expiry is applied by a background service that runs every few seconds (the interval is configurable, default 5 seconds). In each run it claims a batch of `ACTIVE` reservations whose `expires_at` has passed, using `FOR UPDATE SKIP LOCKED`, marks them `EXPIRED`, and decreases `reserved` on the affected stock levels in ascending `sku_id` order.
+Expiry is applied by a background service that runs every few seconds. It is configured with `ReservationExpiry:IntervalSeconds` (default 5), `ReservationExpiry:BatchSize` (default 100) and `ReservationExpiry:Enabled` (default true; the integration tests switch it off and call the expirer directly). In each run it claims a batch of `ACTIVE` reservations whose `expires_at` has passed, using `FOR UPDATE SKIP LOCKED`, marks them `EXPIRED`, and decreases `reserved` on the affected stock levels in ascending `sku_id` order.
 
 Confirm does not rely on the job: it rejects any reservation whose `expires_at` has passed, even if the job has not marked it `EXPIRED` yet.
 
