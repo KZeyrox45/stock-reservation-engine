@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using StockReservation.Api.Background;
 using StockReservation.Api.Data;
 using Testcontainers.PostgreSql;
 
@@ -28,6 +29,15 @@ public sealed class ApiFixture : IAsyncLifetime
         return await action(db);
     }
 
+    /// <summary>Runs one batch of the reservation expiry job and returns how many reservations it expired.</summary>
+    public async Task<int> ExpireDueReservationsAsync(int batchSize = 100, CancellationToken ct = default)
+    {
+        var factory = _factory ?? throw new InvalidOperationException("The fixture is not initialized.");
+        using var scope = factory.Services.CreateScope();
+        var expirer = scope.ServiceProvider.GetRequiredService<ReservationExpirer>();
+        return await expirer.ExpireDueAsync(batchSize, ct);
+    }
+
     public async ValueTask InitializeAsync()
     {
         await _postgres.StartAsync();
@@ -35,6 +45,10 @@ public sealed class ApiFixture : IAsyncLifetime
         // Environment variables override appsettings and user secrets, and Program.cs reads the
         // connection string while it builds the host, so this must be set before the host is created.
         Environment.SetEnvironmentVariable("ConnectionStrings__Default", _postgres.GetConnectionString());
+
+        // Switch the background expiry job off: tests call the expirer themselves, so a job running
+        // on its own timer cannot change the data underneath them.
+        Environment.SetEnvironmentVariable("ReservationExpiry__Enabled", "false");
 
         _factory = new WebApplicationFactory<Program>();
 
